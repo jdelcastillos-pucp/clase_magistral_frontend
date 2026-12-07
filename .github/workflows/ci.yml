@@ -46,7 +46,7 @@ jobs:
         with:
           fetch-depth: 0 # semgrep ci hace scan diff-aware en PRs
 
-      - name: Semgrep CI (bloqueante; reglas y subida vía Semgrep AppSec Platform)
+      - name: Semgrep CI (reporte; sube hallazgos a Semgrep AppSec Platform)
         env:
           SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
         run: |
@@ -54,3 +54,12 @@ jobs:
           # Con SEMGREP_APP_TOKEN, `semgrep ci` toma las reglas del policy en
           # semgrep.dev y sube hallazgos; no se permite --config estando logueado.
           semgrep ci
+
+      - name: Semgrep gate (bloquea el PR ante cualquier hallazgo de p/default)
+        run: |
+          # `semgrep ci` arriba solo reporta: en el policy de semgrep.dev las reglas
+          # están en modo Monitor (0 blocking). Este paso es el que bloquea:
+          # --error => exit 1 si hay hallazgos. Se excluye solo el aviso de tags
+          # de actions sin fijar a SHA (deuda conocida, no es parte de la demo).
+          semgrep scan --config p/default --error --metrics=off \
+            --exclude-rule yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
